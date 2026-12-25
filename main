@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Эффект Пайерлса в π-электронном кольце</title>
+  <style>
+    :root {
+      --bg-deep: #051026;
+      --bg-mid: #0a1e47;
+      --bg-royal: #102e6b;
+      --panel-bg: rgba(11, 31, 71, 0.78);
+      --panel-border: rgba(96, 165, 250, 0.28);
+      --card-light: #f4f8ff;
+      --accent-cyan: #38bdf8;
+      --accent-blue: #3b82f6;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --text-main: #eaf2ff;
+      --text-muted: #9ec0f5;
+      --text-dark: #0f254d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(59, 130, 246, 0.22), transparent 40%),
+        linear-gradient(145deg, var(--bg-deep) 0%, var(--bg-mid) 50%, var(--bg-royal) 100%);
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Шапка */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      margin-bottom: 20px;
+      background: linear-gradient(90deg, rgba(13, 39, 92, 0.9), rgba(20, 56, 128, 0.78));
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(2, 10, 28, 0.45);
+      backdrop-filter: blur(10px);
+    }
+
+    .header-title h1 {
+      font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .header-title p {
+      margin-top: 4px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
+    /* Основная сетка */
+    .workspace {
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(2, 10, 28, 0.42);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Карточка персонажа */
+    .character-card {
+      position: relative;
+      overflow: hidden;
+      padding: 16px 16px 10px;
+      background: linear-gradient(165deg, #1b4b9c 0%, #0e2c66 60%, #091d47 100%);
+      border: 1px solid rgba(125, 211, 252, 0.38);
+      margin-bottom: 18px;
+    }
+
+    .character-card::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      right: -40px;
+      top: -40px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(125, 211, 252, 0.32), transparent 70%);
+      pointer-events: none;
+    }
+
+    .speech-bubble {
+      position: relative;
+      background: #ffffff;
+      color: var(--text-dark);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(4, 15, 42, 0.35);
+      border: 2px solid #7dd3fc;
+      margin-bottom: 10px;
+      z-index: 2;
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      left: 110px;
+      width: 16px;
+      height: 16px;
+      background: #ffffff;
+      border-right: 2px solid #7dd3fc;
+      border-bottom: 2px solid #7dd3fc;
+      transform: rotate(45deg);
+    }
+
+    .speech-bubble strong {
+      color: #1d4ed8;
+    }
+
+    .character-stage {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      position: relative;
+      z-index: 1;
+    }
+
+    #presenterSvg {
+      width: 100%;
+      max-width: 335px;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .spark {
+      transform-origin: center;
+      animation: sparkPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes sparkPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.18); opacity: 1; }
+    }
+
+    .pointing-arm {
+      transform-origin: 184px 190px;
+      animation: pointBob 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pointBob {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-2.5deg); }
+    }
+
+    /* Панель управления */
+    .controls-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #dbeafe;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-group {
+      margin-bottom: 14px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+      color: #cfe3ff;
+    }
+
+    .control-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d4ed8, #38bdf8);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0284c7;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .seg-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      background: rgba(15, 42, 94, 0.75);
+      color: #cfe3ff;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn:hover {
+      border-color: #38bdf8;
+      background: rgba(30, 74, 158, 0.85);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, #2563eb, #0284c7);
+      color: #ffffff;
+      border-color: #7dd3fc;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.45);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.38);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-primary.playing {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.38);
+    }
+
+    .btn-secondary {
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      background: rgba(15, 42, 94, 0.8);
+      color: #dbeafe;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(30, 74, 158, 0.9);
+    }
+
+    /* Правая колонка: графики и таблицы */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-box {
+      background: var(--card-light);
+      border-radius: 14px;
+      padding: 14px;
+      border: 2px solid #93c5fd;
+      box-shadow: inset 0 1px 0 #ffffff, 0 8px 24px rgba(3, 14, 41, 0.3);
+      position: relative;
+    }
+
+    .chart-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #0c2454;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 360px;
+      display: block;
+    }
+
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(7, 22, 56, 0.94);
+      color: #f0f7ff;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    /* Сводка и таблица */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .stats-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: rgba(16, 46, 107, 0.65);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-sub {
+      font-size: 0.76rem;
+      color: #7dd3fc;
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: rgba(7, 23, 56, 0.72);
+    }
+
+    th, td {
+      padding: 10px 14px;
+      text-align: right;
+      border-bottom: 1px solid rgba(96, 165, 250, 0.16);
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      font-weight: 600;
+      color: #dbeafe;
+    }
+
+    thead th {
+      background: rgba(23, 62, 138, 0.85);
+      color: #bae6fd;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="header-title">
+        <h1>Интерактивная модель π-электронной системы кольца с эффектом Пайерлса</h1>
+        <p>Гамильтониан H = H₀ + λ·cos(2φ) в базисе плоских волн |m⟩ и сравнение с теорией возмущений 2-го порядка</p>
+      </div>
+      <div class="header-badges">
+        <span class="badge" id="badgeRatio">λ / ε₀ = 0.40</span>
+        <span class="badge" id="badgeMatrix">Матрица 31×31</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Левая колонка: Персонаж + Управление -->
+      <aside>
+        <section class="panel character-card">
+          <div class="speech-bubble" id="speechBubble">
+            Ого! Смотрите на графики: при <strong>λ = 0.40</strong> вырождение m = ±1 снято, расщепление составило <strong>0.4000</strong>, а электроны стеклись в минимумы потенциала!
+          </div>
+
+          <div class="character-stage">
+            <!-- Мужчина в тёмно-синем костюме, удивляется и указывает на графики -->
+            <svg id="presenterSvg" viewBox="0 0 340 285" xmlns="http://www.w3.org/2000/svg" aria-label="Удивлённый мужчина в тёмно-синем костюме указывает на графики">
+              <defs>
+                <linearGradient id="suitMain" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#153570" />
+                  <stop offset="55%" stop-color="#0b1f47" />
+                  <stop offset="100%" stop-color="#06122c" />
+                </linearGradient>
+                <linearGradient id="suitLapel" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1e4894" />
+                  <stop offset="100%" stop-color="#0e2554" />
+                </linearGradient>
+                <linearGradient id="tieGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="50%" stop-color="#2563eb" />
+                  <stop offset="100%" stop-color="#1d4ed8" />
+                </linearGradient>
+                <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffd5b8" />
+                  <stop offset="100%" stop-color="#f2b891" />
+                </linearGradient>
+                <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#2e3b52" />
+                  <stop offset="100%" stop-color="#151d2e" />
+                </linearGradient>
+              </defs>
+
+              <!-- Искры удивления вокруг головы -->
+              <g id="surpriseSparks" class="spark">
+                <path d="M52 58 L38 46 M46 76 L28 74 M66 42 L60 24" stroke="#7dd3fc" stroke-width="3.5" stroke-linecap="round" />
+                <text x="24" y="42" fill="#fde047" font-size="22" font-weight="900">!</text>
+                <path d="M188 38 L202 24 M198 56 L216 50" stroke="#fde047" stroke-width="3" stroke-linecap="round" />
+              </g>
+
+              <!-- Левая рука (удивлённый жест у груди) -->
+              <path d="M74 188 C52 204, 42 232, 54 252 C64 268, 86 254, 92 234" fill="url(#suitMain)" stroke="#38bdf8" stroke-opacity="0.3" stroke-width="1.5" />
+              <ellipse cx="64" cy="242" rx="12" ry="10" fill="url(#skinGrad)" transform="rotate(-25 64 242)" />
+
+              <!-- Торс в тёмно-синем костюме -->
+              <path d="M64 184 C70 164, 92 156, 122 156 C152 156, 178 164, 186 184 L196 285 L54 285 Z" fill="url(#suitMain)" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1.5" />
+
+              <!-- Белая рубашка и воротник -->
+              <polygon points="103,156 144,156 125,232" fill="#f8fafc" />
+              <polygon points="101,154 118,176 105,184 95,163" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
+              <polygon points="146,154 130,176 143,184 152,163" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
+
+              <!-- Галстук -->
+              <polygon points="120,168 129,168 131,178 125,183 118,178" fill="url(#tieGrad)" />
+              <polygon points="120,181 129,181 134,230 125,244 116,230" fill="url(#tieGrad)" />
+
+              <!-- Лацканы тёмно-синего пиджака -->
+              <polygon points="95,160 112,188 122,235 88,205" fill="url(#suitLapel)" stroke="#60a5fa" stroke-opacity="0.25" stroke-width="1" />
+              <polygon points="152,160 136,188 127,235 160,205" fill="url(#suitLapel)" stroke="#60a5fa" stroke-opacity="0.25" stroke-width="1" />
+
+              <!-- Нагрудный платок -->
+              <polygon points="152,208 168,202 170,213 150,214" fill="#38bdf8" />
+
+              <!-- Правая рука, указывающая прямо на графики -->
+              <g class="pointing-arm">
+                <!-- Рукав -->
+                <path d="M174 176 L278 152 L284 178 L178 208 Z" fill="url(#suitMain)" stroke="#60a5fa" stroke-opacity="0.4" stroke-width="1.5" />
+                <!-- Манжета рубашки -->
+                <polygon points="274,153 284,151 289,175 279,177" fill="#f8fafc" />
+                <!-- Кисть и указательный палец вправо -->
+                <path d="M284 153 C294 148, 305 148, 326 146 C332 146, 334 154, 326 156 L305 159 C308 164, 306 175, 294 176 L284 174 Z" fill="url(#skinGrad)" stroke="#d99a73" stroke-width="1" />
+                <!-- Линии движения/акцента от пальца к графикам -->
+                <path d="M333 142 L344 136 M336 151 L348 151 M333 160 L344 166" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round" />
+              </g>
+
+              <!-- Шея -->
+              <rect x="111" y="136" width="26" height="26" rx="10" fill="url(#skinGrad)" />
+
+              <!-- Голова (лёгкий разворот вправо к графикам) -->
+              <g id="characterHead">
+                <!-- Ухо -->
+                <ellipse cx="86" cy="104" rx="7" ry="11" fill="#f2b891" />
+                <!-- Лицо -->
+                <path d="M88 80 C88 52, 158 50, 162 84 C165 112, 156 144, 126 146 C98 148, 88 122, 88 80 Z" fill="url(#skinGrad)" />
+
+                <!-- Волосы -->
+                <path d="M84 86 C80 54, 104 34, 134 38 C158 41, 168 62, 164 82 C156 64, 140 58, 120 60 C102 62, 93 74, 88 92 Z" fill="url(#hairGrad)" />
+                <path d="M110 42 C126 32, 152 38, 162 58" stroke="#64748b" stroke-width="2" fill="none" opacity="0.5" />
+
+                <!-- Высоко поднятые удивлённые брови -->
+                <path id="browLeft" d="M104 75 Q115 64 126 73" stroke="#1e293b" stroke-width="3.6" stroke-linecap="round" fill="none" />
+                <path id="browRight" d="M135 72 Q147 62 157 73" stroke="#1e293b" stroke-width="3.6" stroke-linecap="round" fill="none" />
+
+                <!-- Широко открытые удивлённые глаза, смотрящие в сторону графиков -->
+                <ellipse cx="115" cy="91" rx="9.5" ry="10.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                <ellipse cx="146" cy="90" rx="9.5" ry="10.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                <circle cx="118.5" cy="91" r="4.5" fill="#0f172a" />
+                <circle cx="149.5" cy="90" r="4.5" fill="#0f172a" />
+                <circle cx="120" cy="89" r="1.6" fill="#ffffff" />
+                <circle cx="151" cy="88" r="1.6" fill="#ffffff" />
+
+                <!-- Нос -->
+                <path d="M133 93 L139 108 L130 111" fill="none" stroke="#d99a73" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+
+                <!-- Румянец лёгкий -->
+                <ellipse cx="105" cy="112" rx="7" ry="4" fill="#fb7185" opacity="0.22" />
+                <ellipse cx="154" cy="111" rx="6" ry="3.5" fill="#fb7185" opacity="0.22" />
+
+                <!-- Удивлённый рот ("О!") -->
+                <ellipse id="mouthShape" cx="131" cy="127" rx="8.5" ry="10" fill="#7f1d1d" stroke="#b91c1c" stroke-width="1.5" />
+                <ellipse cx="131" cy="132" rx="5" ry="3" fill="#fb7185" opacity="0.85" />
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="controls-title">⚙️ Параметры модели</div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Энергия ε₀:</span>
+              <span class="control-value" id="valEps0">1.00</span>
+            </div>
+            <input type="range" id="sliderEps0" min="0.5" max="3.0" step="0.1" value="1.0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Возмущение λ:</span>
+              <span class="control-value" id="valLam">0.40</span>
+            </div>
+            <input type="range" id="sliderLam" min="0.0" max="1.0" step="0.02" value="0.4" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Число π-электронов (N_el):</span>
+              <span class="control-value" id="valNe">4</span>
+            </div>
+            <div class="segmented" id="neButtons">
+              <button type="button" class="seg-btn" data-ne="2">2 e⁻</button>
+              <button type="button" class="seg-btn active" data-ne="4">4 e⁻</button>
+              <button type="button" class="seg-btn" data-ne="6">6 e⁻</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Базис N_basis:</span>
+              <span class="control-value" id="valNb">15</span>
+            </div>
+            <input type="range" id="sliderNb" min="5" max="30" step="5" value="15" />
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btnAnimate">▶ Анимация эффекта Пайерлса</button>
+            <button type="button" class="btn-secondary" id="btnReset">Сброс</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Правая колонка: Графики + Сводка и Таблица -->
+      <section class="right-col">
+        <div class="panel">
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-title">Снятие вырождения уровней энергии</div>
+              <canvas id="canvasLevels"></canvas>
+            </div>
+            <div class="chart-box" id="densityBox">
+              <div class="chart-title">Локализация плотности в минимумах V(φ)</div>
+              <canvas id="canvasDensity"></canvas>
+              <div class="tooltip" id="densityTooltip"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="stats-strip">
+            <div class="stat-card">
+              <div class="stat-label">Расщепление m = ±1</div>
+              <div class="stat-value" id="statSplit1">0.4000</div>
+              <div class="stat-sub" id="statSplit1An">аналитика: 0.4000</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Расщепление m = ±2</div>
+              <div class="stat-value" id="statSplit2">0.0199</div>
+              <div class="stat-sub" id="statSplit2An">аналитика: 0.0200</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Полная энергия e⁻</div>
+              <div class="stat-value" id="statEtot">1.1536</div>
+              <div class="stat-sub" id="statEgain">выигрыш ΔE = -0.8464</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Плотность ρ(φ)</div>
+              <div class="stat-value" id="statRhoRange">0.419 – 0.854</div>
+              <div class="stat-sub" id="statRho0">однородная ρ₀ = 0.6366</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Состояние</th>
+                  <th>Аналитика (ТВ2)</th>
+                  <th>Численно (eigh)</th>
+                  <th>Абс. разность</th>
+                </tr>
+              </thead>
+              <tbody id="comparisonBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. МАТЕМАТИЧЕСКОЕ ЯДРО: ТЕОРИЯ ВОЗМУЩЕНИЙ И ТОЧНАЯ ДИАГОНАЛИЗАЦИЯ (JACOBI)
+    // =========================================================================
+
+    function perturbationPT2Energies(eps0, lam) {
+      return [
+        { name: "m = 0",            val: -(lam * lam) / (8.0 * eps0) },
+        { name: "m = ±1 (нижний)",  val: eps0 - lam / 2.0 - (lam * lam) / (32.0 * eps0) },
+        { name: "m = ±1 (верхний)", val: eps0 + lam / 2.0 - (lam * lam) / (32.0 * eps0) },
+        { name: "m = ±2 (нижний)",  val: 4.0 * eps0 - (lam * lam) / (48.0 * eps0) },
+        { name: "m = ±2 (верхний)", val: 4.0 * eps0 + (5.0 * lam * lam) / (48.0 * eps0) }
+      ];
+    }
+
+    /**
+     * Циклический алгоритм Якоби для вещественной симметричной матрицы.
+     * Возвращает отсортированные по возрастанию собственные значения и столбцы-векторы.
+     */
+    function symmetricEigen(H) {
+      const D = H.length;
+      const A = new Array(D);
+      const V = new Array(D);
+      for (let i = 0; i < D; i++) {
+        A[i] = new Float64Array(H[i]);
+        V[i] = new Float64Array(D);
+        V[i][i] = 1.0;
+      }
+
+      const maxSweeps = 35;
+      for (let sweep = 0; sweep < maxSweeps; sweep++) {
+        let maxOff = 0.0;
+        for (let p = 0; p < D - 1; p++) {
+          for (let q = p + 1; q < D; q++) {
+            const apq = A[p][q];
+            const absApq = Math.abs(apq);
+            if (absApq > maxOff) maxOff = absApq;
+            if (absApq < 1e-13) continue;
+
+            const app = A[p][p];
+            const aqq = A[q][q];
+            const tau = (aqq - app) / (2.0 * apq);
+            const t = tau >= 0
+              ? 1.0 / (tau + Math.sqrt(1.0 + tau * tau))
+              : -1.0 / (-tau + Math.sqrt(1.0 + tau * tau));
+            const c = 1.0 / Math.sqrt(1.0 + t * t);
+            const s = t * c;
+
+            A[p][p] = app - t * apq;
+            A[q][q] = aqq + t * apq;
+            A[p][q] = 0.0;
+            A[q][p] = 0.0;
+
+            for (let r = 0; r < D; r++) {
+              if (r !== p && r !== q) {
+                const arp = A[r][p];
+                const arq = A[r][q];
+                const nrp = c * arp - s * arq;
+                const nrq = s * arp + c * arq;
+                A[r][p] = A[p][r] = nrp;
+                A[r][q] = A[q][r] = nrq;
+              }
+              const vrp = V[r][p];
+              const vrq = V[r][q];
+              V[r][p] = c * vrp - s * vrq;
+              V[r][q] = s * vrp + c * vrq;
+            }
+          }
+        }
+        if (maxOff < 1e-12) break;
+      }
+
+      const indices = Array.from({ length: D }, (_, i) => i);
+      indices.sort((i, j) => A[i][i] - A[j][j]);
+
+      const evals = new Float64Array(D);
+      const evecs = new Array(D); // evecs[k] — k-й собственный вектор длины D
+      for (let k = 0; k < D; k++) {
+        const idx = indices[k];
+        evals[k] = A[idx][idx];
+        const vec = new Float64Array(D);
+        for (let r = 0; r < D; r++) vec[r] = V[r][idx];
+        evecs[k] = vec;
+      }
+      return { evals, evecs };
+    }
+
+    function solvePeierlsRing(eps0, lam, nElectrons, Nbasis, Nphi = 360) {
+      const D = 2 * Nbasis + 1;
+      const mVals = new Int32Array(D);
+      for (let i = 0; i < D; i++) mVals[i] = i - Nbasis;
+
+      // Построение H = H0 + V
+      const H = new Array(D);
+      for (let i = 0; i < D; i++) {
+        H[i] = new Float64Array(D);
+        H[i][i] = eps0 * mVals[i] * mVals[i];
+      }
+      for (let i = 0; i < D - 2; i++) {
+        H[i][i + 2] = lam / 2.0;
+        H[i + 2][i] = lam / 2.0;
+      }
+
+      const { evals, evecs } = symmetricEigen(H);
+
+      // Заселённость орбиталей (по 2 электрона на уровень)
+      const occupations = [];
+      let rem = nElectrons;
+      let k = 0;
+      while (rem > 0 && k < D) {
+        const occ = Math.min(2, rem);
+        occupations.push({ k, occ });
+        rem -= occ;
+        k++;
+      }
+
+      // Сетка по φ ∈ [0, 2π]
+      const phi = new Float64Array(Nphi + 1);
+      const rho = new Float64Array(Nphi + 1);
+      const Vpot = new Float64Array(Nphi + 1);
+      const invSqrt2Pi = 1.0 / Math.sqrt(2.0 * Math.PI);
+
+      for (let p = 0; p <= Nphi; p++) {
+        const ang = (2.0 * Math.PI * p) / Nphi;
+        phi[p] = ang;
+        Vpot[p] = lam * Math.cos(2.0 * ang);
+
+        // Предвычисляем cos(m*ang) и sin(m*ang) для занятых орбиталей
+        let density = 0.0;
+        for (let o = 0; o < occupations.length; o++) {
+          const { k: orbIdx, occ } = occupations[o];
+          const vec = evecs[orbIdx];
+          let re = 0.0;
+          let im = 0.0;
+          for (let i = 0; i < D; i++) {
+            const c = vec[i];
+            if (Math.abs(c) < 1e-14) continue;
+            const mAng = mVals[i] * ang;
+            re += c * Math.cos(mAng);
+            im += c * Math.sin(mAng);
+          }
+          const psiSq = (re * re + im * im) * (invSqrt2Pi * invSqrt2Pi);
+          density += occ * psiSq;
+        }
+        rho[p] = density;
+      }
+
+      // Полная энергия
+      const unpert = Array.from(mVals, m => eps0 * m * m).sort((a, b) => a - b);
+      let EtotalNum = 0.0;
+      let EtotalUnpert = 0.0;
+      for (const item of occupations) {
+        EtotalNum += item.occ * evals[item.k];
+        EtotalUnpert += item.occ * unpert[item.k];
+      }
+
+      let rhoMin = Infinity;
+      let rhoMax = -Infinity;
+      for (let p = 0; p < Nphi; p++) {
+        if (rho[p] < rhoMin) rhoMin = rho[p];
+        if (rho[p] > rhoMax) rhoMax = rho[p];
+      }
+
+      return {
+        eps0,
+        lam,
+        nElectrons,
+        Nbasis,
+        D,
+        evals,
+        occupations,
+        phi,
+        rho,
+        Vpot,
+        rho0: nElectrons / (2.0 * Math.PI),
+        rhoMin,
+        rhoMax,
+        EtotalNum,
+        EtotalUnpert
+      };
+    }
+
+    // =========================================================================
+    // 2. ОТРИСОВКА ГРАФИКОВ НА CANVAS (RETINA HIGH-DPI)
+    // =========================================================================
+
+    function setupCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(260, Math.floor(rect.width));
+      const h = Math.max(260, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function drawLevelsChart(canvas, res) {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { left: 56, right: 20, top: 20, bottom: 48 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const eps0 = res.eps0;
+      const pert = [
+        res.evals[0] / eps0,
+        res.evals[1] / eps0,
+        res.evals[2] / eps0,
+        res.evals[3] / eps0,
+        res.evals[4] / eps0
+      ];
+      const unpert = [0.0, 1.0, 1.0, 4.0, 4.0];
+
+      const yMin = Math.min(-0.4, pert[0] - 0.35);
+      const yMax = Math.max(4.65, pert[4] + 0.45);
+
+      const xToPx = x => pad.left + ((x - (-0.18)) / (1.42 - (-0.18))) * plotW;
+      const yToPx = y => pad.top + ((yMax - y) / (yMax - yMin)) * plotH;
+
+      // Сетка по Y
+      ctx.save();
+      ctx.font = "11px Segoe UI, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let yTick = 0; yTick <= Math.ceil(yMax); yTick++) {
+        if (yTick < yMin) continue;
+        const py = yToPx(yTick);
+        ctx.strokeStyle = "#d9e6fa";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+
+        ctx.fillStyle = "#334e7d";
+        ctx.fillText(yTick.toFixed(0), pad.left - 8, py);
+      }
+      ctx.setLineDash([]);
+
+      // Оси
+      ctx.strokeStyle = "#6488c4";
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // Подпись оси Y
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0f2957";
+      ctx.font = "600 12px Segoe UI, sans-serif";
+      ctx.fillText("Энергия E / ε₀", 0, 0);
+      ctx.restore();
+
+      // Подписи оси X
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#0f2957";
+      ctx.font = "600 11.5px Segoe UI, sans-serif";
+      const x1 = xToPx(0.10);
+      const x2 = xToPx(0.90);
+      ctx.fillText("Невозмущённая", x1, h - pad.bottom + 8);
+      ctx.fillText("(V = 0)", x1, h - pad.bottom + 23);
+      ctx.fillText("Эффект Пайерлса", x2, h - pad.bottom + 8);
+      ctx.fillText(res.lam > 0 ? "(V ≠ 0)" : "(V = 0)", x2, h - pad.bottom + 23);
+
+      // Невозмущённые уровни
+      const unpertLabels = [
+        { lvl: 0.0, txt: "E₀⁽⁰⁾ = 0" },
+        { lvl: 1.0, txt: "E±₁⁽⁰⁾ = ε₀" },
+        { lvl: 4.0, txt: "E±₂⁽⁰⁾ = 4ε₀" }
+      ];
+      for (const item of unpertLabels) {
+        const py = yToPx(item.lvl);
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(xToPx(-0.02), py);
+        ctx.lineTo(xToPx(0.22), py);
+        ctx.stroke();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.fillText(item.txt, xToPx(0.10), py - 5);
+      }
+
+      // Возмущённые уровни и пунктирные переходы
+      const colors = ["#1d4ed8", "#1d4ed8", "#dc2626", "#16a34a", "#16a34a"];
+      const labelsRight = ["E₀", "E₁,₋ (ВЗМО)", "E₁,₊ (НСМО)", "E₂,₋", "E₂,₊"];
+      const occMap = new Map(res.occupations.map(o => [o.k, o.occ]));
+
+      for (let k = 0; k < 5; k++) {
+        const pyU = yToPx(unpert[k]);
+        const pyP = yToPx(pert[k]);
+
+        // Пунктирная связь
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.75)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(xToPx(0.22), pyU);
+        ctx.lineTo(xToPx(0.76), pyP);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Уровень
+        ctx.strokeStyle = colors[k];
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(xToPx(0.76), pyP);
+        ctx.lineTo(xToPx(1.04), pyP);
+        ctx.stroke();
+
+        // Стрелки спинов электронов
+        if (occMap.has(k)) {
+          const occ = occMap.get(k);
+          const arrows = occ === 2 ? "↑↓" : "↑";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(xToPx(0.90) - 13, pyP - 9, 26, 18);
+          ctx.fillStyle = "#0f172a";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "bold 14px Segoe UI, sans-serif";
+          ctx.fillText(arrows, xToPx(0.90), pyP);
+        }
+
+        // Подпись справа (разводим E2- и E2+ при малом λ)
+        let dyPx = 0;
+        if (k === 3 && Math.abs(pert[4] - pert[3]) < 0.25) dyPx = 7;
+        if (k === 4 && Math.abs(pert[4] - pert[3]) < 0.25) dyPx = -7;
+
+        ctx.fillStyle = "#0f254d";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.fillText(labelsRight[k], xToPx(1.07), pyP + dyPx);
+      }
+
+      ctx.restore();
+    }
+
+    function drawDensityChart(canvas, res, hoverIdx = null) {
+      const { ctx, w, h } = setupCanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { left: 54, right: 56, top: 20, bottom: 48 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const xMax = 2.0 * Math.PI;
+      const yTop = Math.max(res.rhoMax, res.rho0) * 1.30;
+      const vLim = Math.max(res.lam * 1.35, 0.15);
+
+      const xToPx = x => pad.left + (x / xMax) * plotW;
+      const rhoToPx = r => pad.top + ((yTop - r) / yTop) * plotH;
+      const vToPx = v => pad.top + ((vLim - v) / (2.0 * vLim)) * plotH;
+
+      // Зелёные зоны минимумов V(φ) при π/2 и 3π/2
+      for (const phiMin of [Math.PI / 2, (3 * Math.PI) / 2]) {
+        const x1 = xToPx(phiMin - 0.16);
+        const x2 = xToPx(phiMin + 0.16);
+        ctx.fillStyle = "rgba(34, 197, 94, 0.22)";
+        ctx.fillRect(x1, pad.top, x2 - x1, plotH);
+
+        // Плашка "Двойная связь"
+        const cx = xToPx(phiMin);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.fillRect(cx - 38, pad.top + 6, 76, 36);
+        ctx.fillStyle = "#15803d";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.font = "600 9.5px Segoe UI, sans-serif";
+        ctx.fillText("Двойная", cx, pad.top + 9);
+        ctx.fillText("связь (min V)", cx, pad.top + 22);
+      }
+
+      // Сетка
+      ctx.strokeStyle = "#d9e6fa";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      const yTicks = 4;
+      for (let i = 0; i <= yTicks; i++) {
+        const val = (yTop * i) / yTicks;
+        const py = rhoToPx(val);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+
+        ctx.fillStyle = "#1d4ed8";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.font = "11px Segoe UI, sans-serif";
+        ctx.fillText(val.toFixed(2), pad.left - 7, py);
+      }
+
+      const xTickVals = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2, 2 * Math.PI];
+      const xTickLabels = ["0", "π/2", "π", "3π/2", "2π"];
+      for (let i = 0; i < xTickVals.length; i++) {
+        const px = xToPx(xTickVals[i]);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = "#0f2957";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.font = "600 11.5px Segoe UI, sans-serif";
+        ctx.fillText(xTickLabels[i], px, pad.top + plotH + 8);
+      }
+      ctx.setLineDash([]);
+
+      // Правая ось Y для V(φ)
+      for (const vTick of [-vLim * 0.75, 0, vLim * 0.75]) {
+        const py = vToPx(vTick);
+        ctx.fillStyle = "#ea580c";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = "11px Segoe UI, sans-serif";
+        ctx.fillText(vTick.toFixed(2), w - pad.right + 7, py);
+      }
+
+      // Невозмущённая плотность ρ₀
+      const pyRho0 = rhoToPx(res.rho0);
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pyRho0);
+      ctx.lineTo(pad.left + plotW, pyRho0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Потенциал V(φ)
+      ctx.strokeStyle = "#f97316";
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([8, 4, 2, 4]);
+      ctx.beginPath();
+      for (let i = 0; i < res.phi.length; i++) {
+        const px = xToPx(res.phi[i]);
+        const py = vToPx(res.Vpot[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Электронная плотность ρ(φ)
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i < res.phi.length; i++) {
+        const px = xToPx(res.phi[i]);
+        const py = rhoToPx(res.rho[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Подсветка точки при наведении
+      if (hoverIdx !== null && hoverIdx >= 0 && hoverIdx < res.phi.length) {
+        const px = xToPx(res.phi[hoverIdx]);
+        const pyR = rhoToPx(res.rho[hoverIdx]);
+        const pyV = vToPx(res.Vpot[hoverIdx]);
+
+        ctx.strokeStyle = "rgba(15, 37, 77, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = "#1d4ed8";
+        ctx.beginPath();
+        ctx.arc(px, pyR, 5, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath();
+        ctx.arc(px, pyV, 4.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+
+      // Рамка
+      ctx.strokeStyle = "#6488c4";
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // Подписи осей
+      ctx.fillStyle = "#0f2957";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.font = "600 11.5px Segoe UI, sans-serif";
+      ctx.fillText("Угол вдоль кольца φ", pad.left + plotW / 2, h - pad.bottom + 26);
+
+      ctx.save();
+      ctx.translate(15, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillText("Плотность ρ(φ)", 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(w - 12, pad.top + plotH / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = "#ea580c";
+      ctx.fillText("Потенциал V(φ)", 0, 0);
+      ctx.restore();
+
+      // Компактная легенда внизу слева
+      const lx = pad.left + 8;
+      const ly = pad.top + plotH - 54;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.strokeStyle = "#bfdbfe";
+      ctx.lineWidth = 1;
+      ctx.fillRect(lx, ly, 168, 46);
+      ctx.strokeRect(lx, ly, 168, 46);
+
+      ctx.font = "10.5px Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      ctx.strokeStyle = "#1d4ed8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(lx + 7, ly + 10); ctx.lineTo(lx + 27, ly + 10); ctx.stroke();
+      ctx.fillStyle = "#0f254d";
+      ctx.fillText("ρ(φ) с возмущением", lx + 33, ly + 10);
+
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(lx + 7, ly + 23); ctx.lineTo(lx + 27, ly + 23); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillText(`ρ₀ = ${res.nElectrons}/(2π)`, lx + 33, ly + 23);
+
+      ctx.strokeStyle = "#f97316";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 3, 2, 3]);
+      ctx.beginPath(); ctx.moveTo(lx + 7, ly + 36); ctx.lineTo(lx + 27, ly + 36); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillText("V(φ) = λ·cos(2φ)", lx + 33, ly + 36);
+
+      return { pad, plotW, plotH, xMax };
+    }
+
+    // =========================================================================
+    // 3. ИНТЕРАКТИВНЫЙ ИНТЕРФЕЙС, РЕАКЦИЯ ПЕРСОНАЖА И АНИМАЦИЯ
+    // =========================================================================
+
+    const state = {
+      eps0: 1.0,
+      lam: 0.4,
+      nElectrons: 4,
+      Nbasis: 15,
+      animating: false,
+      animPhase: 0,
+      lastResult: null,
+      densityGeo: null
+    };
+
+    const el = {
+      sliderEps0: document.getElementById("sliderEps0"),
+      sliderLam: document.getElementById("sliderLam"),
+      sliderNb: document.getElementById("sliderNb"),
+      valEps0: document.getElementById("valEps0"),
+      valLam: document.getElementById("valLam"),
+      valNe: document.getElementById("valNe"),
+      valNb: document.getElementById("valNb"),
+      neButtons: document.querySelectorAll("#neButtons .seg-btn"),
+      btnAnimate: document.getElementById("btnAnimate"),
+      btnReset: document.getElementById("btnReset"),
+      badgeRatio: document.getElementById("badgeRatio"),
+      badgeMatrix: document.getElementById("badgeMatrix"),
+      speechBubble: document.getElementById("speechBubble"),
+      mouthShape: document.getElementById("mouthShape"),
+      surpriseSparks: document.getElementById("surpriseSparks"),
+      canvasLevels: document.getElementById("canvasLevels"),
+      canvasDensity: document.getElementById("canvasDensity"),
+      densityTooltip: document.getElementById("densityTooltip"),
+      statSplit1: document.getElementById("statSplit1"),
+      statSplit1An: document.getElementById("statSplit1An"),
+      statSplit2: document.getElementById("statSplit2"),
+      statSplit2An: document.getElementById("statSplit2An"),
+      statEtot: document.getElementById("statEtot"),
+      statEgain: document.getElementById("statEgain"),
+      statRhoRange: document.getElementById("statRhoRange"),
+      statRho0: document.getElementById("statRho0"),
+      comparisonBody: document.getElementById("comparisonBody")
+    };
+
+    function updateCharacterReaction(res) {
+      const ratio = res.lam / res.eps0;
+      const split1 = res.evals[2] - res.evals[1];
+      const gain = res.EtotalNum - res.EtotalUnpert;
+
+      // Рот и искры удивления реагируют на величину возмущения λ
+      const mouthRy = 5.5 + Math.min(6.5, ratio * 7.5);
+      const mouthRx = 6.5 + Math.min(3.5, ratio * 3.0);
+      el.mouthShape.setAttribute("ry", mouthRy.toFixed(1));
+      el.mouthShape.setAttribute("rx", mouthRx.toFixed(1));
+      el.surpriseSparks.style.opacity = res.lam > 0.02 ? "1" : "0.35";
+
+      if (res.lam < 0.01) {
+        el.speechBubble.innerHTML =
+          `Смотрите на графики: при <strong>λ = 0</strong> система невозмущена — уровни <strong>m = ±1</strong> вырождены, а плотность абсолютно однородна (ρ₀ = ${res.rho0.toFixed(3)})!`;
+      } else if (res.nElectrons === 4) {
+        el.speechBubble.innerHTML =
+          `Невероятно! При <strong>λ = ${res.lam.toFixed(2)}</strong> уровень m = ±1 расщепился на <strong>${split1.toFixed(3)}</strong>, полная энергия упала на <strong>${Math.abs(gain).toFixed(3)}</strong>, а плотность перетекла в минимумы π/2 и 3π/2!`;
+      } else {
+        el.speechBubble.innerHTML =
+          `Обратите внимание! При <strong>N_el = ${res.nElectrons}</strong> и <strong>λ = ${res.lam.toFixed(2)}</strong> расщепление m = ±1 равно <strong>${split1.toFixed(3)}</strong>, а контраст плотности: ${res.rhoMin.toFixed(2)} … ${res.rhoMax.toFixed(2)}!`;
+      }
+    }
+
+    function updateModel(hoverIdx = null) {
+      const res = solvePeierlsRing(state.eps0, state.lam, state.nElectrons, state.Nbasis);
+      state.lastResult = res;
+
+      // Текстовые значения
+      el.valEps0.textContent = state.eps0.toFixed(2);
+      el.valLam.textContent = state.lam.toFixed(2);
+      el.valNe.textContent = state.nElectrons;
+      el.valNb.textContent = state.Nbasis;
+
+      el.badgeRatio.textContent = `λ / ε₀ = ${(state.lam / state.eps0).toFixed(2)}`;
+      el.badgeMatrix.textContent = `Матрица ${res.D}×${res.D}`;
+
+      // Статистика
+      const split1Num = res.evals[2] - res.evals[1];
+      const split2Num = res.evals[4] - res.evals[3];
+      const split2An = (state.lam * state.lam) / (8.0 * state.eps0);
+      const gain = res.EtotalNum - res.EtotalUnpert;
+
+      el.statSplit1.textContent = split1Num.toFixed(4);
+      el.statSplit1An.textContent = `аналитика: ${state.lam.toFixed(4)}`;
+      el.statSplit2.textContent = split2Num.toFixed(4);
+      el.statSplit2An.textContent = `аналитика: ${split2An.toFixed(4)}`;
+      el.statEtot.textContent = res.EtotalNum.toFixed(4);
+      el.statEgain.textContent = `при λ=0: ${res.EtotalUnpert.toFixed(2)} (ΔE = ${gain >= 0 ? "+" : ""}${gain.toFixed(4)})`;
+      el.statRhoRange.textContent = `${res.rhoMin.toFixed(3)} – ${res.rhoMax.toFixed(3)}`;
+      el.statRho0.textContent = `однородная ρ₀ = ${res.rho0.toFixed(4)}`;
+
+      // Таблица сравнения ТВ2 и eigh
+      const pt2 = perturbationPT2Energies(state.eps0, state.lam);
+      el.comparisonBody.innerHTML = pt2.map((item, k) => {
+        const eNum = res.evals[k];
+        const diff = Math.abs(item.val - eNum);
+        return `
+          <tr>
+            <td>${item.name}</td>
+            <td class="mono">${item.val >= 0 ? "+" : ""}${item.val.toFixed(4)}</td>
+            <td class="mono">${eNum >= 0 ? "+" : ""}${eNum.toFixed(4)}</td>
+            <td class="mono">${diff.toFixed(4)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      updateCharacterReaction(res);
+      drawLevelsChart(el.canvasLevels, res);
+      state.densityGeo = drawDensityChart(el.canvasDensity, res, hoverIdx);
+    }
+
+    // Слушатели ползунков и кнопок
+    el.sliderEps0.addEventListener("input", () => {
+      state.eps0 = parseFloat(el.sliderEps0.value);
+      updateModel();
+    });
+
+    el.sliderLam.addEventListener("input", () => {
+      state.lam = parseFloat(el.sliderLam.value);
+      updateModel();
+    });
+
+    el.sliderNb.addEventListener("input", () => {
+      state.Nbasis = parseInt(el.sliderNb.value, 10);
+      updateModel();
+    });
+
+    el.neButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        el.neButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.nElectrons = parseInt(btn.dataset.ne, 10);
+        updateModel();
+      });
+    });
+
+    el.btnReset.addEventListener("click", () => {
+      stopAnimation();
+      state.eps0 = 1.0;
+      state.lam = 0.4;
+      state.nElectrons = 4;
+      state.Nbasis = 15;
+      el.sliderEps0.value = "1.0";
+      el.sliderLam.value = "0.4";
+      el.sliderNb.value = "15";
+      el.neButtons.forEach(b => b.classList.toggle("active", b.dataset.ne === "4"));
+      updateModel();
+    });
+
+    // Анимация (аналог FuncAnimation из Python: λ(t) = 0.35 * (1 - cos(t)))
+    let rafId = null;
+    let lastTime = null;
+
+    function animLoop(ts) {
+      if (!state.animating) return;
+      if (lastTime === null) lastTime = ts;
+      const dt = (ts - lastTime) / 1000;
+      lastTime = ts;
+
+      state.animPhase += dt * 1.9;
+      state.lam = 0.35 * (1.0 - Math.cos(state.animPhase));
+      el.sliderLam.value = state.lam.toFixed(2);
+      updateModel();
+
+      rafId = requestAnimationFrame(animLoop);
+    }
+
+    function stopAnimation() {
+      state.animating = false;
+      lastTime = null;
+      if (rafId) cancelAnimationFrame(rafId);
+      el.btnAnimate.classList.remove("playing");
+      el.btnAnimate.textContent = "▶ Анимация эффекта Пайерлса";
+    }
+
+    el.btnAnimate.addEventListener("click", () => {
+      if (state.animating) {
+        stopAnimation();
+      } else {
+        state.animating = true;
+        state.animPhase = 0;
+        lastTime = null;
+        el.btnAnimate.classList.add("playing");
+        el.btnAnimate.textContent = "⏸ Пауза анимации";
+        rafId = requestAnimationFrame(animLoop);
+      }
+    });
+
+    // Интерактивная подсказка при наведении на график плотности
+    el.canvasDensity.addEventListener("mousemove", e => {
+      if (!state.lastResult || !state.densityGeo) return;
+      const rect = el.canvasDensity.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const { pad, plotW, plotH, xMax } = state.densityGeo;
+
+      if (mx < pad.left || mx > pad.left + plotW || my < pad.top || my > pad.top + plotH) {
+        el.densityTooltip.style.opacity = "0";
+        drawDensityChart(el.canvasDensity, state.lastResult, null);
+        return;
+      }
+
+      const frac = (mx - pad.left) / plotW;
+      const idx = Math.min(
+        state.lastResult.phi.length - 1,
+        Math.max(0, Math.round(frac * (state.lastResult.phi.length - 1)))
+      );
+
+      const phiVal = state.lastResult.phi[idx];
+      const rhoVal = state.lastResult.rho[idx];
+      const vVal = state.lastResult.Vpot[idx];
+
+      drawDensityChart(el.canvasDensity, state.lastResult, idx);
+
+      el.densityTooltip.innerHTML =
+        `φ = ${(phiVal / Math.PI).toFixed(2)}π (${(phiVal * 180 / Math.PI).toFixed(0)}°)<br>` +
+        `ρ(φ) = <b>${rhoVal.toFixed(4)}</b><br>` +
+        `V(φ) = <b>${vVal >= 0 ? "+" : ""}${vVal.toFixed(4)}</b>`;
+
+      const tipX = Math.min(rect.width - 150, mx + 14);
+      const tipY = Math.max(10, my - 46);
+      el.densityTooltip.style.left = `${tipX}px`;
+      el.densityTooltip.style.top = `${tipY}px`;
+      el.densityTooltip.style.opacity = "1";
+    });
+
+    el.canvasDensity.addEventListener("mouseleave", () => {
+      el.densityTooltip.style.opacity = "0";
+      if (state.lastResult) {
+        drawDensityChart(el.canvasDensity, state.lastResult, null);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.lastResult) {
+        drawLevelsChart(el.canvasLevels, state.lastResult);
+        state.densityGeo = drawDensityChart(el.canvasDensity, state.lastResult);
+      }
+    });
+
+    // Первый запуск
+    updateModel();
+  </script>
+</body>
+</html>
